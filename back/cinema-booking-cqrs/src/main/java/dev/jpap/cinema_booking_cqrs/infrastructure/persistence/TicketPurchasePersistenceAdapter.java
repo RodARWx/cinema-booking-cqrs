@@ -4,6 +4,7 @@ import dev.jpap.cinema_booking_cqrs.domain.port.TicketPurchaseRepository;
 import dev.jpap.cinema_booking_cqrs.domain.purchase.CustomerId;
 import dev.jpap.cinema_booking_cqrs.domain.purchase.TicketPurchase;
 import dev.jpap.cinema_booking_cqrs.domain.purchase.TicketPurchaseId;
+import dev.jpap.cinema_booking_cqrs.domain.purchase.TicketPurchaseStatus;
 import dev.jpap.cinema_booking_cqrs.domain.screening.ScreeningId;
 import dev.jpap.cinema_booking_cqrs.domain.screening.SeatCode;
 import dev.jpap.cinema_booking_cqrs.domain.shared.Money;
@@ -25,6 +26,14 @@ class TicketPurchasePersistenceAdapter implements TicketPurchaseRepository {
 	public Optional<TicketPurchase> findById(TicketPurchaseId ticketPurchaseId) {
 		return ticketPurchaseJpaRepository.findById(ticketPurchaseId.value())
 				.map(TicketPurchasePersistenceAdapter::toDomain);
+	}
+
+	@Override
+	public boolean existsConfirmedPurchaseForScreening(CustomerId customerId, ScreeningId screeningId) {
+		return ticketPurchaseJpaRepository.existsByCustomerIdAndScreeningIdAndStatus(
+				customerId.value(),
+				screeningId.value(),
+				TicketPurchaseStatus.CONFIRMED);
 	}
 
 	@Override

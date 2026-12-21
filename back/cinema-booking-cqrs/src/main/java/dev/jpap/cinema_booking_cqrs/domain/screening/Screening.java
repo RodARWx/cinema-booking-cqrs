@@ -1,9 +1,11 @@
 package dev.jpap.cinema_booking_cqrs.domain.screening;
 
+import dev.jpap.cinema_booking_cqrs.domain.catalog.MovieId;
 import dev.jpap.cinema_booking_cqrs.domain.catalog.ScreeningFormat;
 import dev.jpap.cinema_booking_cqrs.domain.catalog.SeatLayout;
 import dev.jpap.cinema_booking_cqrs.domain.exception.InvalidSeatQuantityException;
 import dev.jpap.cinema_booking_cqrs.domain.exception.ScreeningAlreadyStartedException;
+import dev.jpap.cinema_booking_cqrs.domain.exception.ScreeningNotStartedYetException;
 import dev.jpap.cinema_booking_cqrs.domain.exception.SeatAlreadyTakenException;
 import dev.jpap.cinema_booking_cqrs.domain.exception.SeatNotInAuditoriumException;
 import dev.jpap.cinema_booking_cqrs.domain.shared.Money;
@@ -23,6 +25,7 @@ public class Screening {
 	private static final int MAXIMUM_SEATS_PER_PURCHASE = 10;
 
 	private final ScreeningId id;
+	private final MovieId movieId;
 	private final ScreeningFormat screeningFormat;
 	private final SeatLayout seatLayout;
 	private final Instant startsAt;
@@ -34,7 +37,18 @@ public class Screening {
 			SeatLayout seatLayout,
 			Instant startsAt,
 			Collection<SeatCode> takenSeats) {
+		this(id, null, screeningFormat, seatLayout, startsAt, takenSeats);
+	}
+
+	public Screening(
+			ScreeningId id,
+			MovieId movieId,
+			ScreeningFormat screeningFormat,
+			SeatLayout seatLayout,
+			Instant startsAt,
+			Collection<SeatCode> takenSeats) {
 		this.id = id;
+		this.movieId = movieId;
 		this.screeningFormat = screeningFormat;
 		this.seatLayout = seatLayout;
 		this.startsAt = startsAt;
@@ -85,8 +99,18 @@ public class Screening {
 		return seats.stream().filter(condition).collect(Collectors.toCollection(TreeSet::new));
 	}
 
+	public void verifyHasStarted(Instant currentTime) {
+		if (currentTime.isBefore(startsAt)) {
+			throw new ScreeningNotStartedYetException(id);
+		}
+	}
+
 	public ScreeningId id() {
 		return id;
+	}
+
+	public MovieId movieId() {
+		return movieId;
 	}
 
 	public Instant startsAt() {
