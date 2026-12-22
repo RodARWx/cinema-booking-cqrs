@@ -1,6 +1,7 @@
 import { getJson, postJson } from './httpClient.ts'
 import type {
   CinemaComplexBoxOfficeView,
+  MovieRatingConsistencyView,
   ReadModelRebuildSummary,
   ScreeningConsistencyView,
   SynchronizationStatusView,
@@ -16,6 +17,10 @@ export function rebuildReadModels(): Promise<ReadModelRebuildSummary> {
 
 export function fetchScreeningConsistency(screeningId: number): Promise<ScreeningConsistencyView> {
   return getJson(`/api/administration/diagnostics/screenings/${screeningId}/consistency`)
+}
+
+export function fetchMovieRatingConsistency(movieId: number): Promise<MovieRatingConsistencyView> {
+  return getJson(`/api/administration/diagnostics/movies/${movieId}/ratings-consistency`)
 }
 
 export function fetchBoxOfficeReport(date: string): Promise<CinemaComplexBoxOfficeView[]> {

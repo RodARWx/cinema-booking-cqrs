@@ -56,3 +56,18 @@ export interface CustomerTicketView {
   total: number
   purchasedAt: string
 }
+
+export interface MovieRatingView {
+  movieId: number
+  movieTitle: string | null
+  averageStars: number
+  ratingCount: number
+}
+
+export interface TopRatedMovieView {
+  rank: number
+  movieId: number
+  movieTitle: string
+  averageStars: number
+  ratingCount: number
+}

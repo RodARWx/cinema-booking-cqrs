@@ -1,13 +1,20 @@
+import StarIcon from '@mui/icons-material/Star'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Chip from '@mui/material/Chip'
+import Rating from '@mui/material/Rating'
+import Snackbar from '@mui/material/Snackbar'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
+import { fetchMovieRating } from '../api/cinemaApi.ts'
+import { useRemoteView } from '../api/useRemoteView.ts'
 import type { MovieShowtimesView, ScreeningFormat, ScreeningShowtimeView } from '../api/views.ts'
 import { formatTime, formatUsd, isInThePast, screeningFormatLabels } from '../formatting/formatters.ts'
 import MoviePoster from './MoviePoster.tsx'
+import RateMovieDialog from './RateMovieDialog.tsx'
 
 const orderedFormats = Object.keys(screeningFormatLabels) as ScreeningFormat[]
 
@@ -40,37 +47,85 @@ function ScreeningButton({ screening }: { screening: ScreeningShowtimeView }) {
 }
 
 export default function MovieShowtimesCard({ movie }: { movie: MovieShowtimesView }) {
+  const loadMovieRating = useCallback(() => fetchMovieRating(movie.movieId), [movie.movieId])
+  const { view: movieRating, refresh: refreshRating } = useRemoteView(loadMovieRating)
+  const [isRatingDialogOpen, setIsRatingDialogOpen] = useState(false)
+  const [ratingSubmittedNotification, setRatingSubmittedNotification] = useState(false)
+
   return (
-    <Card sx={{ display: 'flex', gap: 2, padding: 2 }}>
-      <MoviePoster movieId={movie.movieId} title={movie.title} />
-      <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-        <Box>
-          <Typography variant="h6" component="h2">
-            {movie.title}
-          </Typography>
-          <Typography variant="body2" color="textSecondary">
-            {movie.durationInMinutes} min
-          </Typography>
-          <Chip size="small" label={movie.ageRating} sx={{ marginTop: 0.5 }} />
-        </Box>
-        {orderedFormats.map((screeningFormat) => {
-          const screenings = movie.screenings.filter((screening) => screening.screeningFormat === screeningFormat)
-          return (
-            screenings.length > 0 && (
-              <Box key={screeningFormat}>
-                <Typography variant="subtitle2" color="secondary" sx={{ marginBottom: 0.5 }}>
-                  {screeningFormatLabels[screeningFormat]} · {formatUsd(screenings[0].seatPrice)}
-                </Typography>
-                <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap' }}>
-                  {screenings.map((screening) => (
-                    <ScreeningButton key={screening.screeningId} screening={screening} />
-                  ))}
-                </Stack>
-              </Box>
+    <>
+      <Card sx={{ display: 'flex', gap: 2, padding: 2 }}>
+        <MoviePoster movieId={movie.movieId} title={movie.title} />
+        <Stack spacing={1.5} sx={{ minWidth: 0, flexGrow: 1 }}>
+          <Stack
+            direction="row"
+            useFlexGap
+            spacing={2}
+            sx={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap' }}
+          >
+            <Box>
+              <Typography variant="h6" component="h2">
+                {movie.title}
+              </Typography>
+              <Typography variant="body2" color="textSecondary">
+                {movie.durationInMinutes} min
+              </Typography>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', marginTop: 0.5, flexWrap: 'wrap' }}>
+                <Chip size="small" label={movie.ageRating} />
+                {movieRating && (
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                    <Rating value={movieRating.averageStars} precision={0.1} readOnly size="small" />
+                    <Typography variant="body2" color="textSecondary">
+                      {movieRating.ratingCount > 0
+                        ? `${movieRating.averageStars.toFixed(2)} (${movieRating.ratingCount})`
+                        : 'Sin calificaciones'}
+                    </Typography>
+                  </Stack>
+                )}
+              </Stack>
+            </Box>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<StarIcon />}
+              onClick={() => setIsRatingDialogOpen(true)}
+            >
+              Calificar
+            </Button>
+          </Stack>
+          {orderedFormats.map((screeningFormat) => {
+            const screenings = movie.screenings.filter((screening) => screening.screeningFormat === screeningFormat)
+            return (
+              screenings.length > 0 && (
+                <Box key={screeningFormat}>
+                  <Typography variant="subtitle2" color="secondary" sx={{ marginBottom: 0.5 }}>
+                    {screeningFormatLabels[screeningFormat]} · {formatUsd(screenings[0].seatPrice)}
+                  </Typography>
+                  <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: 'wrap' }}>
+                    {screenings.map((screening) => (
+                      <ScreeningButton key={screening.screeningId} screening={screening} />
+                    ))}
+                  </Stack>
+                </Box>
+              )
             )
-          )
-        })}
-      </Stack>
-    </Card>
+          })}
+        </Stack>
+      </Card>
+      <RateMovieDialog
+        movie={isRatingDialogOpen ? movie : null}
+        onClose={() => setIsRatingDialogOpen(false)}
+        onRated={() => {
+          refreshRating()
+          setRatingSubmittedNotification(true)
+        }}
+      />
+      <Snackbar
+        open={ratingSubmittedNotification}
+        autoHideDuration={4000}
+        onClose={() => setRatingSubmittedNotification(false)}
+        message="Calificación enviada."
+      />
+    </>
   )
 }
