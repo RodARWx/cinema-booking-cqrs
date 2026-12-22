@@ -13,6 +13,7 @@ import LoadingIndicator from '../components/LoadingIndicator.tsx'
 import BoxOfficeReportCard from '../components/laboratory/BoxOfficeReportCard.tsx'
 import ConsistencyCard from '../components/laboratory/ConsistencyCard.tsx'
 import LaboratoryCard from '../components/laboratory/LaboratoryCard.tsx'
+import MovieRatingConsistencyCard from '../components/laboratory/MovieRatingConsistencyCard.tsx'
 import RebuildCard from '../components/laboratory/RebuildCard.tsx'
 import { listSelectableDates } from '../formatting/formatters.ts'
 import { synchronizationModeLabels } from '../formatting/synchronizationModeLabels.ts'
@@ -80,6 +81,9 @@ export default function SynchronizationLabPage() {
           </Grid>
           <Grid size={{ xs: 12, md: 4 }}>
             <ConsistencyCard />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <MovieRatingConsistencyCard />
           </Grid>
           <Grid size={12}>
             <BoxOfficeReportCard report={laboratory.boxOfficeReport} />

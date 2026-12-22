@@ -9,6 +9,7 @@ import dev.jpap.cinema_booking_cqrs.domain.rating.RatingStars;
 import dev.jpap.cinema_booking_cqrs.domain.screening.ScreeningId;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -24,6 +25,13 @@ class MovieRatingPersistenceAdapter implements MovieRatingRepository {
 	public Optional<MovieRating> findByCustomerIdAndMovieId(CustomerId customerId, MovieId movieId) {
 		return movieRatingJpaRepository.findByCustomerIdAndMovieId(customerId.value(), movieId.value())
 				.map(MovieRatingPersistenceAdapter::toDomain);
+	}
+
+	@Override
+	public List<MovieRating> findByMovieId(MovieId movieId) {
+		return movieRatingJpaRepository.findAllByMovieId(movieId.value()).stream()
+				.map(MovieRatingPersistenceAdapter::toDomain)
+				.toList();
 	}
 
 	@Override

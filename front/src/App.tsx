@@ -6,6 +6,7 @@ import CustomerTicketsPage from './pages/CustomerTicketsPage.tsx'
 import SeatSelectionPage from './pages/SeatSelectionPage.tsx'
 import ShowtimesPage from './pages/ShowtimesPage.tsx'
 import SynchronizationLabPage from './pages/SynchronizationLabPage.tsx'
+import TopRatedMoviesPage from './pages/TopRatedMoviesPage.tsx'
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
       <Container sx={{ paddingY: 4 }}>
         <Routes>
           <Route path="/" element={<ShowtimesPage />} />
+          <Route path="/top-rated-movies" element={<TopRatedMoviesPage />} />
           <Route path="/screenings/:screeningId" element={<SeatSelectionPage />} />
           <Route path="/customer-tickets" element={<CustomerTicketsPage />} />
           <Route path="/synchronization-lab" element={<SynchronizationLabPage />} />
