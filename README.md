@@ -9,6 +9,7 @@ It simulates ticket sales for **CineCentral**, a fictional cinema chain.
 - Shows the movie listings by city, cinema complex and date.
 - Lets customers pick seats and buy tickets for a screening.
 - Lets customers view their purchased tickets and cancel them.
+- Lets customers rate movies they already watched (1 to 5 stars), showing movie averages and a top-rated ranking.
 - Prevents the same seat from being sold twice.
 - Includes a synchronization laboratory to watch how the read model catches up with the write model.
 
@@ -98,6 +99,7 @@ Set these environment variables before starting the backend or Docker Compose:
 |---|---|---|
 | `CINEMA_SYNCHRONIZATION_MODE` | `IMMEDIATE`, `EVENTUAL` | `IMMEDIATE` |
 | `CINEMA_SYNCHRONIZATION_EVENTUAL_ARTIFICIALDELAY` | A duration such as `3s` | `0ms` |
+| `CINEMA_SYNCHRONIZATION_TOPRATEDMOVIES_CRON` | Spring cron expression | `*/30 * * * * *` |
 
 To see eventual consistency in action, use `EVENTUAL` with a `3s` delay, buy some seats and compare PostgreSQL with Redis right away in the laboratory page. The seats missing in Redis are highlighted until the events are consumed.
 
@@ -122,3 +124,12 @@ Each stage of the project has a Git tag:
 | `stage-1-single-database` | Commands and queries separated over a single PostgreSQL database |
 | `stage-2-redis-immediate` | Redis read models with immediate synchronization |
 | `stage-3-kafka-eventual` | Eventual synchronization with Kafka, box office report and laboratory page |
+| `homework-movie-ratings` | Movie ratings (1–5 stars), Redis views, Kafka sync (`movieId` key), ranking cron, and UI |
+
+## Movie Ratings (CQRS Extension)
+
+- **Command:** `POST /api/movie-ratings` (`{ screeningId, customerId, stars }`) — requires a `CONFIRMED` purchase for a screening that has already started; one rating per customer and movie (resubmitting replaces the previous rating).
+- **Queries (Redis only):**
+  - `GET /api/movies/{movieId}/rating` (`cinema:movie-rating-summary:{movieId}`)
+  - `GET /api/top-rated-movies` (`cinema:top-rated-movies`)
+- **Diagnostics:** `GET /api/administration/diagnostics/movies/{movieId}/ratings-consistency` compares PostgreSQL against Redis in the laboratory page.
