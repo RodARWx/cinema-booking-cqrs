@@ -2,12 +2,12 @@ package dev.jpap.cinema_booking_cqrs.infrastructure.synchronization.ondemand;
 
 import dev.jpap.cinema_booking_cqrs.application.query.CinemaComplexView;
 import dev.jpap.cinema_booking_cqrs.application.query.CustomerTicketView;
+import dev.jpap.cinema_booking_cqrs.application.query.MovieRatingView;
 import dev.jpap.cinema_booking_cqrs.application.query.MovieShowtimesView;
 import dev.jpap.cinema_booking_cqrs.application.query.ScreeningShowtimeView;
 import dev.jpap.cinema_booking_cqrs.application.query.ShowtimesView;
 import dev.jpap.cinema_booking_cqrs.domain.catalog.ScreeningFormat;
-import dev.jpap.cinema_booking_cqrs.infrastructure.readmodel.CustomerMovieRating;
-import dev.jpap.cinema_booking_cqrs.infrastructure.readmodel.MovieRatingSummary;
+import dev.jpap.cinema_booking_cqrs.infrastructure.readmodel.MovieRatingEntry;
 import dev.jpap.cinema_booking_cqrs.infrastructure.readmodel.ReadModelKeys;
 import dev.jpap.cinema_booking_cqrs.infrastructure.readmodel.SeatMapLayout;
 import dev.jpap.cinema_booking_cqrs.infrastructure.synchronization.scheduled.BoxOfficeReportScheduledJob;
@@ -157,11 +157,6 @@ public class ReadModelRebuilder {
 				jsonMapper.writeValueAsString(composeMovieRatingSummary(
 						movie, ratingsByMovieId.getOrDefault(movie.movieId(), List.of())))));
 		stringRedisTemplate.opsForValue().multiSet(jsonByKey);
-		if (!movies.isEmpty()) {
-			Map<String, String> titlesByMovieId = new LinkedHashMap<>();
-			movies.forEach(movie -> titlesByMovieId.put(Long.toString(movie.movieId()), movie.title()));
-			stringRedisTemplate.opsForHash().putAll(ReadModelKeys.MOVIE_TITLES, titlesByMovieId);
-		}
 		screenings.stream()
 				.filter(screening -> !screening.takenSeats().isEmpty())
 				.forEach(screening -> stringRedisTemplate.opsForSet().add(
@@ -189,16 +184,16 @@ public class ReadModelRebuilder {
 		stringRedisTemplate.opsForHash().putAll(ReadModelKeys.movieRatings(movieId), ratingsByCustomerId);
 	}
 
-	private static MovieRatingSummary composeMovieRatingSummary(
+	private static MovieRatingView composeMovieRatingSummary(
 			MovieTitleRow movie, List<MovieRatingRow> ratings) {
 		if (ratings.isEmpty()) {
-			return new MovieRatingSummary(movie.movieId(), movie.title(), 0.0, 0);
+			return new MovieRatingView(
+					movie.movieId(), movie.title(), BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP), 0L);
 		}
 		int totalStars = ratings.stream().mapToInt(movieRating -> movieRating.rating().stars()).sum();
-		double averageRating = BigDecimal.valueOf(totalStars)
-				.divide(BigDecimal.valueOf(ratings.size()), 2, RoundingMode.HALF_UP)
-				.doubleValue();
-		return new MovieRatingSummary(movie.movieId(), movie.title(), averageRating, ratings.size());
+		BigDecimal averageStars = BigDecimal.valueOf(totalStars)
+				.divide(BigDecimal.valueOf(ratings.size()), 2, RoundingMode.HALF_UP);
+		return new MovieRatingView(movie.movieId(), movie.title(), averageStars, ratings.size());
 	}
 
 	private List<ShowtimesView> composeShowtimes(List<ScreeningRow> screenings) {
@@ -296,7 +291,7 @@ public class ReadModelRebuilder {
 	private static MovieRatingRow readMovieRating(ResultSet resultSet, int rowNumber) throws SQLException {
 		return new MovieRatingRow(
 				resultSet.getLong("movie_id"),
-				new CustomerMovieRating(
+				new MovieRatingEntry(
 						resultSet.getObject("id", UUID.class),
 						resultSet.getLong("customer_id"),
 						resultSet.getLong("screening_id"),
@@ -341,7 +336,7 @@ public class ReadModelRebuilder {
 	private record MovieTitleRow(long movieId, String title) {
 	}
 
-	private record MovieRatingRow(long movieId, CustomerMovieRating rating) {
+	private record MovieRatingRow(long movieId, MovieRatingEntry rating) {
 	}
 
 }

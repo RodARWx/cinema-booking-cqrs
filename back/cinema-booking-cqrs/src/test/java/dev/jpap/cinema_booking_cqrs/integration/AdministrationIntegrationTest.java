@@ -1,8 +1,8 @@
 package dev.jpap.cinema_booking_cqrs.integration;
 
 import dev.jpap.cinema_booking_cqrs.application.query.BoxOfficeReportQueryPort;
+import dev.jpap.cinema_booking_cqrs.application.query.MovieRatingView;
 import dev.jpap.cinema_booking_cqrs.domain.screening.ScreeningId;
-import dev.jpap.cinema_booking_cqrs.infrastructure.readmodel.MovieRatingSummary;
 import dev.jpap.cinema_booking_cqrs.infrastructure.readmodel.ReadModelKeys;
 import dev.jpap.cinema_booking_cqrs.infrastructure.synchronization.ondemand.ReadModelRebuilder;
 import dev.jpap.cinema_booking_cqrs.infrastructure.synchronization.scheduled.BoxOfficeReportScheduledJob;
@@ -123,19 +123,18 @@ class AdministrationIntegrationTest {
 		assertThat(mockMvcTester.post().uri("/api/administration/read-models/rebuild"))
 				.hasStatus(HttpStatus.OK);
 
-		assertThat(stringRedisTemplate.opsForHash().size(ReadModelKeys.MOVIE_TITLES)).isEqualTo(4);
 		assertThat(stringRedisTemplate.opsForHash().size(ReadModelKeys.movieRatings(1))).isEqualTo(2);
 		assertThat(stringRedisTemplate.opsForHash().size(ReadModelKeys.movieRatings(2))).isEqualTo(1);
-		MovieRatingSummary firstSummary = jsonMapper.readValue(
+		MovieRatingView firstSummary = jsonMapper.readValue(
 				stringRedisTemplate.opsForValue().get(ReadModelKeys.movieRatingSummary(1)),
-				MovieRatingSummary.class);
-		assertThat(firstSummary.averageRating()).isEqualTo(4.5);
-		assertThat(firstSummary.ratingCount()).isEqualTo(2);
-		MovieRatingSummary unratedSummary = jsonMapper.readValue(
+				MovieRatingView.class);
+		assertThat(firstSummary.averageStars()).isEqualByComparingTo("4.50");
+		assertThat(firstSummary.ratingCount()).isEqualTo(2L);
+		MovieRatingView unratedSummary = jsonMapper.readValue(
 				stringRedisTemplate.opsForValue().get(ReadModelKeys.movieRatingSummary(3)),
-				MovieRatingSummary.class);
-		assertThat(unratedSummary.averageRating()).isEqualTo(0.0);
-		assertThat(unratedSummary.ratingCount()).isEqualTo(0);
+				MovieRatingView.class);
+		assertThat(unratedSummary.averageStars()).isEqualByComparingTo("0.00");
+		assertThat(unratedSummary.ratingCount()).isZero();
 		assertThat(stringRedisTemplate.opsForZSet().reverseRange(ReadModelKeys.TOP_RATED_MOVIES, 0, -1))
 				.containsExactly("1", "2");
 	}
