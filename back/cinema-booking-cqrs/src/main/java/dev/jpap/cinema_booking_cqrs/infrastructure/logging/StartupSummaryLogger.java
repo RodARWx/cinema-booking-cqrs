@@ -20,10 +20,12 @@ class StartupSummaryLogger {
 
 	@EventListener(ApplicationReadyEvent.class)
 	void logStartupSummary() {
-		LOGGER.info("CineCentral ready synchronization={} artificialDelay={}ms boxOfficeReportCron=\"{}\"",
+		LOGGER.info(
+				"CineCentral ready synchronization={} artificialDelay={}ms boxOfficeReportCron=\"{}\" topRatedMoviesCron=\"{}\"",
 				synchronizationProperties.mode(),
 				synchronizationProperties.eventual().artificialDelay().toMillis(),
-				synchronizationProperties.boxOfficeReport().cron());
+				synchronizationProperties.boxOfficeReport().cron(),
+				synchronizationProperties.topRatedMovies().cron());
 	}
 
 }
